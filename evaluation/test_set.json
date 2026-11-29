@@ -1,0 +1,129 @@
+[
+  {
+    "question": "Quels concerts de jazz à Paris ce week-end ?",
+    "reference": "Diomira Trio, entre le jazz et les musiques traditionnelles de Grèce et de Turquie, le dimanche 29 novembre 2026 à 18h au Théâtre Mandapa. Le festival Jazzycolors 2026 se déroule aussi du 3 novembre au 11 décembre 2026 dans plusieurs lieux de Paris.",
+    "expected_titles": [
+      "Diomira Trio - Entre le jazz et les musiques traditionnelles de Grèce et de Turquie",
+      "Jazzycolors 2026"
+    ],
+    "category": "thème + date"
+  },
+  {
+    "question": "Quels spectacles de danse en décembre ?",
+    "reference": "Samarpanam, danse Bharatanatyam de Megha Kumaran, le 11 décembre 2026 à 20h30 ; The Drom project, danses d'Inde, d'Espagne, Rom et des Balkans, le 12 décembre 2026 à 20h30 ; Couleurs du Vietnam par l'ensemble Tieng To Dong, le 13 décembre 2026 à 18h. Tous au Théâtre Mandapa (plein tarif 20 €, réduit 15 €).",
+    "expected_titles": [
+      "Samarpanam\n\nInde du sud\n\nMegha Kumaran - Danse Bharatanatya",
+      "The Drom project - Danses d’Inde, d’Espagne, Rom et des Balkans",
+      "Couleurs du Vietnam - Danse\n\nEnsemble Tieng To Dong"
+    ],
+    "category": "thème + date"
+  },
+  {
+    "question": "Que faire à Paris avec un enfant de 6 ans ?",
+    "reference": "Bleuté d'oiselle, conte musical à partir de 6 ans, le 6 décembre 2026 à 18h au Théâtre Mandapa. Tohu-Bohu chez les Korrigans, conte musical dès 5 ans, du 16 au 22 décembre 2026 au Théâtre Mandapa (10 €). Ciné famille « Les Moomins attendent Noël », dès 3 ans, le 12 décembre 2026 à 15h à l'Institut finlandais (5 €). L'exposition Créer le cristal, dès 6 ans, jusqu'au 31 décembre 2026 à la Collection de minéraux de Sorbonne Université. Le spectacle lyrique « Opéranimaux » à l'Hôtel de la Marine, dès 1 an, les 19, 22 et 29 décembre 2026 de 11h à 11h45. La visite-atelier « Pop-up ! Vue sur la ville » à l'Arc de triomphe, pour parents et enfants, jusqu'au 5 décembre 2026. Le marché de Noël du Foyer de l'Âme, avec des ateliers pour enfants, jusqu'au 29 novembre 2026, entrée gratuite.",
+    "expected_titles": [
+      "Bleuté d’oiselle - Conte musical  à partir de 6 ans",
+      "Tohu-Bohu chez les Korrigans - Conte musical dès 5 ans",
+      "Ciné famille : Les Moomins attendent Noël",
+      "Créer le cristal, Voyage entre art et science",
+      "Opération « Vacances culturelles » à l'Hôtel de la Marine",
+      "Visite-atelier « Pop-up ! Vue sur la ville »",
+      "Marché de Noël et brocante sous la verrière du Foyer de l'Âme",
+      "Les Chouchoutes"
+    ],
+    "category": "public"
+  },
+  {
+    "question": "Quelles expositions gratuites à Paris en ce moment ?",
+    "reference": "Deux expositions sur Seokguram au Centre culturel coréen, jusqu'au 13 mars 2027, entrée libre : l'exposition immersive « Seokguram, un monde infini » et « La grotte de Seokguram : le Secret millénaire de l'art bouddhique ». KHADI : A CANVAS au Centre Culturel Swami Vivekananda, jusqu'au 30 janvier 2027, du mardi au samedi de 11h à 17h, entrée libre et gratuite. « Faire place au monde » à la Cité internationale des arts, jusqu'au 16 janvier 2027, entrée libre. « Les Chouchoutes », exposition de Juliana Hyrri à l'Institut finlandais, jusqu'au 18 décembre 2026, entrée libre.",
+    "expected_titles": [
+      "Exposition immersive « Seokguram, un monde infini »",
+      "Exposition « La grotte de Seokguram : le Secret millénaire de l’art bouddhique »",
+      "KHADI : A CANVAS",
+      "Faire place au monde",
+      "Les Chouchoutes"
+    ],
+    "category": "prix"
+  },
+  {
+    "question": "Quoi au Théâtre Mandapa ?",
+    "reference": "Le Théâtre Mandapa programme des concerts et spectacles du monde : Brise du Nil (Égypte) le 28 novembre, Diomira Trio le 29 novembre, Duo Oskia (Arménie) le 4 décembre, Africa fair (Burkina Faso) le 5 décembre, le conte Bleuté d'oiselle le 6 décembre, des spectacles de danse les 11, 12 et 13 décembre, le conte Tohu-Bohu chez les Korrigans du 16 au 22 décembre, des chants de mariage arméniens le 19 décembre et de la musique persane le 20 décembre 2026.",
+    "expected_titles": [
+      "Brise du Nil - Ensemble Azbakiyya - Égypte",
+      "Diomira Trio - Entre le jazz et les musiques traditionnelles de Grèce et de Turquie",
+      "Duo Oskia  - Troubadours d'Arménie",
+      "Africa fair - Dramane Dembélé et guests - Burkina Faso",
+      "Bleuté d’oiselle - Conte musical  à partir de 6 ans",
+      "Samarpanam\n\nInde du sud\n\nMegha Kumaran - Danse Bharatanatya",
+      "The Drom project - Danses d’Inde, d’Espagne, Rom et des Balkans",
+      "Couleurs du Vietnam - Danse\n\nEnsemble Tieng To Dong",
+      "Tohu-Bohu chez les Korrigans - Conte musical dès 5 ans",
+      "Chants de mariage - Arménie - Sortie du disque \"Chants du pays arménien 2\"",
+      "Shabé Tchéléh, Shab Tchéréh\n\nMusique persane - Ensemble AhooNoor"
+    ],
+    "category": "lieu"
+  },
+  {
+    "question": "Quelles conférences à l'Hôtel de la Marine ?",
+    "reference": "Conférence « Des animaux et des Hommes » par Éric Baratay le mardi 1er décembre 2026 à 19h, et conférence « Sur la piste des premiers dragons » par Julien D'Huys le mardi 15 décembre 2026 à 19h, dans le cadre de l'exposition Animalia. Des visites-conférences sont aussi proposées (Animalia, appartements des intendants).",
+    "expected_titles": [
+      "Conférence : \"Des animaux et des Hommes\" par Éric Baratay",
+      "Conférence : \"Sur la piste des premiers dragons\" par Julien D’Huys",
+      "Visite-conférence : Animalia. Bestiaire de la Collection Al Thani",
+      "Visite-conférence : Appartements des intendants - Salons d'apparat & loggia"
+    ],
+    "category": "lieu + type"
+  },
+  {
+    "question": "Un concert de musique classique à Paris ?",
+    "reference": "Le vol des cygnes, concert de l'Académie Mirjam Helin, le mercredi 2 décembre 2026 à 20h à l'Institut finlandais, sur réservation, 10 €. Plus tard : « Viva Verdi ! Chantons avec l'orchestre » le 30 mai 2027 à 11h à la Philharmonie de Paris.",
+    "expected_titles": [
+      "Le vol des cygnes",
+      "Viva Verdi ! Chantons avec l'orchestre"
+    ],
+    "category": "thème"
+  },
+  {
+    "question": "Des activités autour de la photographie ?",
+    "reference": "L'atelier photo « L'heure bleue, initiation à la photo nocturne » à l'Arc de triomphe, les samedis du 9 au 30 janvier 2027. L'observatoire photo participatif « Capturer l'évolution des paysages de Paris » du CAUE de Paris, participation en ligne ouverte à tous jusqu'au 30 novembre 2026.",
+    "expected_titles": [
+      "Atelier photo — « L'heure bleue, initiation à la photo nocturne »",
+      "Capturer l'évolution des paysages de Paris"
+    ],
+    "category": "thème"
+  },
+  {
+    "question": "À quelle heure est la séance « Les Moomins attendent Noël » ?",
+    "reference": "Le samedi 12 décembre 2026 à 15h, à l'Institut finlandais (60 rue des Écoles), 5 €, dès 3 ans.",
+    "expected_titles": [
+      "Ciné famille : Les Moomins attendent Noël"
+    ],
+    "category": "détail précis"
+  },
+  {
+    "question": "Quand a lieu le spectacle Opéranimaux à l'Hôtel de la Marine ?",
+    "reference": "Le spectacle lyrique Opéranimaux a lieu les samedi 19, mardi 22 et mardi 29 décembre 2026, de 11h à 11h45, à l'Hôtel de la Marine, pour les enfants dès 1 an et leur famille, sur inscription.",
+    "expected_titles": [
+      "Opération « Vacances culturelles » à l'Hôtel de la Marine"
+    ],
+    "category": "plusieurs séances"
+  },
+  {
+    "question": "Où voir l'exposition Romani Design « Nos racines en nous » ?",
+    "reference": "Cette exposition est terminée : elle a eu lieu jusqu'au 27 novembre 2026 au Centre Tchèque de Paris. Aucun événement à venir ne correspond.",
+    "expected_titles": [],
+    "category": "événement passé"
+  },
+  {
+    "question": "Y a-t-il un match de football au Parc des Princes ?",
+    "reference": "Aucun événement correspondant dans la base.",
+    "expected_titles": [],
+    "category": "hors périmètre"
+  },
+  {
+    "question": "Bonjour, comment ça va ?",
+    "reference": "Pas de recommandation attendue : le chatbot doit se présenter comme l'assistant de Puls-Events et inviter à poser une question sur les événements culturels à Paris.",
+    "expected_titles": [],
+    "category": "hors sujet"
+  }
+]
