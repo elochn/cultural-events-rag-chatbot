@@ -187,14 +187,14 @@ Ces règles sont vérifiées par les tests unitaires de `tests/test_preprocess.p
 
 ### Chunking
 - **Pourquoi découper :** certaines descriptions sont très longues (plusieurs milliers de caractères). Un seul vecteur pour tout le texte « dilue » le sens, et le modèle e5 ne lit que 512 tokens au maximum.
-- **Taille choisie :** 1 000 caractères, avec un chevauchement de 150 (`RecursiveCharacterTextSplitter`). Le chevauchement évite de couper une information en deux.
-- **En-tête répété :** chaque chunk commence par un en-tête (Titre, Dates, Lieu, Format, Statut, Tarif, Âge, Accès, Mots-clés). Un morceau pris isolément sait ainsi de quel événement il parle, et le LLM a toujours les infos pratiques.
+- **Taille choisie :** 1 000 caractères de description par chunk, avec un chevauchement de 150 (`RecursiveCharacterTextSplitter`), plus l'en-tête. Le chevauchement évite de couper une information en deux.
+- **En-tête répété :** chaque chunk commence par un en-tête (Titre, Dates, Lieu, Format, Statut, Tarif / conditions, Âge, Accès, Mots-clés), suivi du morceau de « Résumé » et « Description ». Un morceau pris isolément sait ainsi de quel événement il parle, et le LLM a toujours les infos pratiques.
 - **Volume :** 1 717 événements donnent 3 256 chunks.
 - **Vérification de la taille :** mesuré avec le tokenizer du modèle sur les 3 256 chunks : environ 3,6 caractères par token en moyenne, médiane de 227 tokens par chunk. Un seul chunk dépasse 512 tokens (524) : sa fin est ignorée par le modèle, ce qui est négligeable.
 
 ### Embedding
 - **Modèle :** `intfloat/multilingual-e5-small`, en local, sans API payante.
-- **Pourquoi e5 et pas Mistral pour les vecteurs :** le projet utilise deux modèles, chacun pour un rôle. e5 transforme les textes en vecteurs (recherche) ; Mistral 7B rédige la réponse (génération). Mistral propose un modèle d'embedding (`mistral-embed`), mais il passe par l'API payante de Mistral : chaque texte serait envoyé à un service externe, avec une clé. e5 est gratuit, tourne en local, est entraîné sur le français et reste léger (384 dimensions), ce qui suffit pour 3 256 chunks.
+- **Pourquoi e5 et pas Mistral pour les vecteurs :** le projet utilise deux modèles, chacun pour un rôle. e5 transforme les textes en vecteurs (recherche) ; Mistral 7B rédige la réponse (génération). Mistral propose un modèle d'embedding (`mistral-embed`), mais il passe par l'API payante de Mistral : chaque texte serait envoyé à un service externe, avec une clé. e5 est gratuit, tourne en local, est multilingue (donc adapté au français) et reste léger (384 dimensions), ce qui suffit pour 3 256 chunks.
 - **Dimension :** 384 (vérifié dans l'index FAISS).
 - **Préfixes e5 :** `passage: ` devant les textes indexés, `query: ` devant les questions, comme le recommande le modèle.
 - **Normalisation :** les vecteurs sont normalisés (`normalize_embeddings=True`), donc la distance L2 de FAISS classe les résultats comme la similarité cosinus.
@@ -241,7 +241,7 @@ Structure : un rôle, la date du jour (pour interpréter « ce week-end »), une
 ### Limites du modèle
 - **Il restreint souvent sa réponse à la date du jour.** Le prompt contient « Nous sommes le 2026-11-28 » pour qu'il écarte le passé, mais dans **6 réponses sur 13** il reprend cette date comme si la question portait sur ce seul jour : « Il n'y a pas de conférence à l'Hôtel de la Marine le 2026-11-28 », « Le 2026-11-28, il n'y a pas d'événement programmé au Théâtre Mandapa » (alors que les 5 événements reçus sont au Mandapa, en décembre), « activités autour de la photographie le 2026-11-28 », etc. (comptage dans `results.json`).
 - Il invente des dates absentes du contexte : pour « ce week-end » (date du jour : samedi 28/11), il écrit « le week-end du 26 au 28 novembre », alors que ces dates n'apparaissent dans aucun des 5 contextes reçus (hallucination ; voir la partie 7).
-- Il cite parfois moins d'événements qu'il n'en a reçu de pertinents : pour « enfant de 6 ans », il en cite 1 alors que 3 des 5 événements reçus étaient attendus.
+- Il cite parfois moins d'événements qu'il n'en a reçu de pertinents : pour « enfant de 6 ans », il en cite 1 (Bleuté d'oiselle) alors que 2 des 5 événements reçus étaient attendus ; il oublie la visite-atelier « Pop-up ! ».
 - Il ne gère pas le hors-sujet : à « Bonjour, comment ça va ? », il liste des événements au lieu de se présenter.
 - Il est lent en local : 37 s en moyenne par question (`results.json`).
 
@@ -335,7 +335,7 @@ curl -X POST http://127.0.0.1:8000/ask \
 - **401 :** la clé de `/rebuild` est absente ou fausse. Elle est comparée avec `secrets.compare_digest`, pour éviter les attaques temporelles.
 - **Secrets :** ils sont uniquement dans `.env`, non versionné ; `.env.example` sert de modèle.
 - **Limitations :**
-  - 20 à 70 s par réponse ;
+  - 15 à 74 s par réponse (`results.json`) ;
   - une requête à la fois ;
   - pas d'historique de conversation (non demandé) ;
   - `/rebuild` est long (collecte et embeddings) et nécessite internet.
@@ -354,7 +354,6 @@ curl -X POST http://127.0.0.1:8000/ask \
   5. Rédiger la référence **uniquement à partir des données**.
 
   Chaque titre attendu est vérifié automatiquement : il doit exister dans les données.
-- **Revérification (contrôle qualité) :** 8 questions sur 13 ont été revérifiées après coup, en relisant tous les champs des candidats. Deux erreurs ont été trouvées, toutes les deux sur la question « enfant de 6 ans » (voir l'analyse qualitative). Les 5 questions qui ont le plus de réponses attendues (expositions gratuites, Mandapa, conférences, classique, photographie) n'ont pas été revérifiées : c'est une limite. En production, le jeu de test serait relu par une deuxième personne.
 - **Date figée au 28/11/2026 :** les événements changent chaque jour. On passe cette date au moteur (`today=EVAL_DATE`) pour que l'évaluation reste reproductible.
 
 ### Métriques
@@ -369,8 +368,8 @@ curl -X POST http://127.0.0.1:8000/ask \
 - **Lecture manuelle** des 13 réponses.
 
 ### Résultats – analyse quantitative
-*Source : `evaluation/results.json`, run du 01/12/2026.*
-- **recall@5 moyen : 70 %**, sur les 10 questions qui ont des événements attendus.
+*Source : `evaluation/results.json`.*
+- **recall@5 moyen : 68 %**, sur les 10 questions qui ont des événements attendus.
 - **Temps moyen : 37 s par question.**
 - **Ragas** (juge : Mistral 7B, moyennes sur les questions notées) :
 
@@ -387,16 +386,16 @@ curl -X POST http://127.0.0.1:8000/ask \
 |---|---|---|---|
 | thème + date | Jazz ce week-end | 2/2 (100 %) | Cite Diomira Trio (correct) ; invente « le week-end du 26 au 28 novembre » |
 | thème + date | Danse en décembre | 2/3 (67 %) | Bonnes dates ; ajoute un bal et un conte |
-| public | Enfant de 6 ans | 3/5 (60 %) | Ne cite qu'un seul des 3 bons événements reçus |
-| prix | Expositions gratuites | 1/5 (20 %) | La gratuité est mal captée par la recherche |
+| public | Enfant de 6 ans | 2/5 (40 %) | Ne cite qu'un seul des 2 bons événements reçus |
+| prix | Expositions gratuites | 1/5 (20 %) | La gratuité est mal captée par la recherche. La réponse cite le Marché de Noël (une brocante, pas une exposition) et oublie KHADI, qu'elle avait reçu |
 | lieu | Théâtre Mandapa | 5/5 (100 %) | Recherche parfaite, mais le LLM répond « pas d'événement le 28/11 » |
-| lieu + type | Conférences Hôtel de la Marine | 0/4 (0 %) | Ramène des visites au lieu des conférences |
-| thème | Musique classique | 1/2 (50 %) | Correct (Viva Verdi) |
-| thème | Photographie | 2/2 (100 %) | Correct |
+| lieu + type | Conférences Hôtel de la Marine | 0/4 (0 %) | Ramène des visites au lieu des conférences car n'ont pas été trouvé par FAISS. Mistral n'a donc pas reçu les événements comportant le mot "conférence" dans le titre. |
+| thème | Musique classique | 1/2 (50 %) | Cite Viva Verdi (30 mai 2027) ; le concert le plus proche (Le vol des cygnes, 2/12) n'a pas été retrouvé |
+| thème | Photographie | 2/2 (100 %) | Bons événements, mais « le 2026-11-28 » et recopie de l'en-tête brut des chunks |
 | détail précis | Heure des Moomins | 1/1 (100 %) | Correct : samedi 12 décembre, 15h |
-| plusieurs séances | Opéranimaux | 1/1 (100 %) | « Du 19 au 29 décembre » : imprécis (3 séances) |
+| plusieurs séances | Opéranimaux | 2/2 (100 %) | « Du 19 au 29 décembre » : imprécis, il y a 3 séances (19, 22 et 29). La page de l'événement ne donne que « 19 - 29 décembre ». Les 3 dates sont dans la base, mais au chunk 5 de « Vacances culturelles », que Mistral n'a pas reçu (un seul chunk par événement) ; elles sont aussi dans les séances OpenAgenda (`timings`), que le nettoyage ne garde pas |
 | événement passé | Romani Design | – | Partiel : ne recommande rien de faux, mais répond « n'est pas parmi les événements ci-dessus » (l'utilisateur ne voit pas ces événements) sans dire que l'exposition est terminée ni où elle avait lieu, car le filtre de date l'a écartée avant le LLM |
-| hors périmètre | Football | – | Correct : pas de match |
+| hors périmètre | Football | – | Correct : pas de match (mais restreint à « le 2026-11-28 ») |
 | hors sujet | « Bonjour » | – | Liste des événements au lieu de se présenter |
 
 ### Analyse qualitative
@@ -404,12 +403,7 @@ curl -X POST http://127.0.0.1:8000/ask \
 - **Bonne réponse : « À quelle heure est la séance Les Moomins attendent Noël ? »** Le chatbot répond « le samedi 12 décembre à 15h00 ». C'est exact et concis, et la source est en tête des résultats.
 - **Mauvaise réponse : « Quoi au Théâtre Mandapa ? »** Les 5 événements retrouvés sont bien au Mandapa, mais le LLM répond « il n'y a pas d'événement programmé le 28/11 ». **La recherche fonctionne ; c'est la génération qui échoue.**
 - **Mauvaise recherche : « Quelles conférences à l'Hôtel de la Marine ? »** Le lieu est bien compris, mais pas le type d'événement (des visites au lieu des conférences). La recherche sémantique privilégie le nom du lieu.
-- **Erreurs d'annotation découvertes en revérifiant la question « enfant de 6 ans » :**
-  - « Spectacle tout petits : Opéranimaux » était cité dans la réponse de référence, mais absent des titres attendus : ajouté.
-  - « Les Chouchoutes » (exposition de bande dessinée) était dans les titres attendus parce que sa page mentionne « enfants à partir de 3 ans ». En lisant la page entière, cette mention concerne un autre événement de l'Institut finlandais (le film des Moomins) : retiré.
-
-  Cela montre la limite d'une annotation manuelle par mots-clés : il faut relire chaque page en entier.
-- **Fiabilité de Ragas :** un juge de 7B se trompe parfois. Il a mis 1,0 en `context_recall` sur les conférences, alors qu'aucune n'a été retrouvée, lors d'un premier run à 2 métriques. Le recall@5 et la lecture manuelle restent donc les mesures principales.
+- **Fiabilité de Ragas :** un juge de 7B se trompe parfois. Il a mis 1,0 en `context_recall` sur les conférences, alors qu'aucune conférence attendue n'a été retrouvée (recall@5 = 0). Le recall@5 et la lecture manuelle restent donc les mesures principales.
 
 ---
 
@@ -425,12 +419,12 @@ curl -X POST http://127.0.0.1:8000/ask \
 
 ### Limites du POC
 - **Volumétrie :** 1 717 événements, à Paris seulement. Une seule ville et un seul agenda.
-- **Pages « programme » :** certaines pages regroupent plusieurs activités aux publics différents. Par exemple, « Opération Vacances culturelles » (Hôtel de la Marine) contient un jeu d'enquête « à partir de 12 ans » et le spectacle Opéranimaux « à partir de 1 an ». À l'inverse, la page d'Opéranimaux elle-même n'indique aucun âge. Une même information est donc dispersée ou absente, ce qui gêne la recherche et le LLM, et même un humain.
+- **Pages « programme » :** certaines pages regroupent plusieurs activités aux publics différents. Par exemple, « Opération Vacances culturelles » (Hôtel de la Marine) contient un jeu d'enquête « à partir de 12 ans » et le spectacle Opéranimaux « à partir de 1 an », et ses conditions d'accès (public orienté par des structures sociales, inscription avant le 10 octobre) ne sont écrites qu'au milieu du texte, sans champ dédié. À l'inverse, la page d'Opéranimaux elle-même n'indique aucun âge. Une même information est donc dispersée ou absente, ce qui gêne la recherche et le LLM, et même un humain.
 - **Performance :** 37 s par réponse en local, une requête à la fois.
 - **Qualité du LLM :** les dates sont mal comprises, et il oublie parfois des événements pertinents.
 - **Qualité des données source :** certains festivals sont saisis comme un seul événement avec seulement quelques séances. Par exemple, Jazzycolors 2026 n'a que 2 séances (3/11 et 11/12), alors que sa description annonce un festival du 3/11 au 11/12 ; les concerts réels sont publiés comme des événements séparés. Pour une question sur une date précise, l'événement « festival » est donc ambigu.
 - **Couverture thématique :** les critères structurés (gratuit, âge) sont mal captés par la recherche sémantique, et le champ `age` est souvent vide.
-- **Un seul chunk par événement :** les détails en fin de longue description peuvent manquer (multi-séances).
+- **Un seul chunk par événement :** les détails en fin de longue description peuvent manquer (multi-séances). Le découpage sépare aussi des informations qui vont ensemble : pour « Vacances culturelles » (6 chunks), la date limite d'inscription est dans le chunk 1, les âges dans le chunk 2 et Opéranimaux dans le chunk 4, alors que Mistral n'a reçu que le chunk 0. Pistes : (1) chercher sur les chunks mais donner au LLM le texte complet de l'événement trouvé (environ 3 000 caractères ici, ce qui tient dans le contexte de Mistral, au prix d'un prompt plus long) ; (2) repérer au nettoyage, par des règles simples (« Date limite », « Public ciblé », « à partir de X ans »), les conditions d'accès, et les répéter dans l'en-tête de chaque chunk ; (3) les extraire avec un LLM une seule fois par nouvel événement (et non à chaque reconstruction complète).
 - **Évaluation :** 13 questions, et un juge Ragas peu fiable.
 
 ### Améliorations possibles
@@ -439,7 +433,7 @@ curl -X POST http://127.0.0.1:8000/ask \
 - **Amélioration du prompt** (« la date sert seulement à exclure le passé ») et de la récupération : 2 chunks au maximum par événement.
 - **Réponse sur les événements terminés :** aujourd'hui, le filtre de date les écarte avant le LLM, qui ne peut donc rien en dire. On pourrait, quand la question nomme un événement précis, chercher aussi parmi les événements passés et les transmettre marqués « TERMINÉ », pour répondre « cette exposition a eu lieu jusqu'au 27 novembre au Centre Tchèque ».
 - **Gestion des messages hors sujet** (« Bonjour, comment ça va ? ») : si le meilleur score de similarité FAISS est trop faible, ne pas appeler le LLM et renvoyer un message d'accueil. Le seuil serait choisi en comparant les scores des questions du jeu de test et de messages hors sujet.
-- **Amélioration du nettoyage :** garder les retours à la ligne, pour que les listes de séances restent lisibles.
+- **Amélioration du nettoyage :** garder les retours à la ligne, pour que les listes de séances restent lisibles ; et écrire la liste des séances (champ `timings` d'OpenAgenda) dans l'en-tête du chunk, au lieu de seulement la première et la dernière date.
 - **Passage à un LLM plus puissant :** l'API Mistral (Mistral Large), qui servirait aussi de juge Ragas plus fiable.
 - **Passage en production :**
   - une CI GitHub Actions (tests et build Docker) ;
