@@ -78,7 +78,6 @@
       "Tohu-Bohu chez les Korrigans - Conte musical dès 5 ans",
       "Ciné famille : Les Moomins attendent Noël",
       "Créer le cristal, Voyage entre art et science",
-      "Opération « Vacances culturelles » à l'Hôtel de la Marine",
       "Visite-atelier « Pop-up ! Vue sur la ville »",
       "Marché de Noël et brocante sous la verrière du Foyer de l'Âme",
       "Spectacle tout petits : Opéranimaux"
@@ -101,10 +100,9 @@
     ],
     "found_titles": [
       "Bleuté d’oiselle - Conte musical  à partir de 6 ans",
-      "Opération « Vacances culturelles » à l'Hôtel de la Marine",
       "Visite-atelier « Pop-up ! Vue sur la ville »"
     ],
-    "recall_at_5": 0.6,
+    "recall_at_5": 0.4,
     "seconds": 39,
     "manual_grade": null,
     "ragas_context_recall": 0.14285714285714285,
@@ -336,6 +334,7 @@
     "question": "Quand a lieu le spectacle Opéranimaux à l'Hôtel de la Marine ?",
     "reference": "Le spectacle lyrique Opéranimaux a lieu les samedi 19, mardi 22 et mardi 29 décembre 2026, de 11h à 11h45, à l'Hôtel de la Marine, pour les enfants dès 1 an et leur famille, sur inscription.",
     "expected_titles": [
+      "Spectacle tout petits : Opéranimaux",
       "Opération « Vacances culturelles » à l'Hôtel de la Marine"
     ],
     "category": "plusieurs séances",
@@ -355,6 +354,7 @@
       "Titre : Visite thématique : L'Hôtel de la Marine, coulisses d'une restauration\nDates : 28 avril 2023 - 31 décembre 2026\nLieu : Hôtel de la Marine, 2, Place de la Concorde 75008 Paris\nFormat : Sur place\nStatut : Programmé\nRésumé : Apprenez-en plus sur la restauration et le remeublement du monument.\nDescription :"
     ],
     "found_titles": [
+      "Spectacle tout petits : Opéranimaux",
       "Opération « Vacances culturelles » à l'Hôtel de la Marine"
     ],
     "recall_at_5": 1.0,
