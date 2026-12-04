@@ -3,6 +3,9 @@
 A chatbot that recommends **upcoming cultural events in Paris**, using
 Retrieval-Augmented Generation (RAG) on OpenAgenda data.
 
+📄 **Technical report (in French): [rapport_technique.md](rapport_technique.md)**:
+architecture, technical choices, models, evaluation results and improvements.
+
 - **Data**: OpenAgenda API, Paris, events from the last 12 months
   (1,717 events, 3,256 chunks).
 - **Search**: FAISS vector index, `intfloat/multilingual-e5-small` embeddings,
