@@ -27,6 +27,7 @@ def main():
     global failures
     # 1. The API is running
     check("GET /health", requests.get(f"{BASE_URL}/health", timeout=10), 200)
+    check("GET /metadata", requests.get(f"{BASE_URL}/metadata", timeout=10), 200)
 
     # 2. Bad requests are refused before calling the LLM (fast)
     check("POST /ask empty question",

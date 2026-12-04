@@ -1,0 +1,11 @@
+.env
+.venv/
+.git/
+data/
+faiss_index_test/
+notebooks/
+__pycache__/
+*.pyc
+.pytest_cache/
+draft.py
+streamlit_app.py
