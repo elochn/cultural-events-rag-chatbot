@@ -70,8 +70,10 @@ def test_events_are_in_paris(clean_events):
 
 
 def test_events_are_recent(clean_events):
-    # small margin: the data was fetched a few days before the test runs
-    limit = (datetime.now() - timedelta(days=370)).strftime("%Y-%m-%d")
+    # fetch_data.py keeps events with a session in the 365 days before the fetch.
+    # The data is frozen (fetched on 2026-11-27): compare with that day, not with today.
+    fetch_day = datetime(2026, 11, 27)
+    limit = (fetch_day - timedelta(days=365)).strftime("%Y-%m-%d")
     for event in clean_events:
         assert event["last_date"][:10] >= limit
 

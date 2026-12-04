@@ -6,6 +6,7 @@ Docs: http://127.0.0.1:8000/docs
 """
 import os
 import secrets
+from datetime import datetime
 import rag.engine as engine
 
 from dotenv import load_dotenv
@@ -27,6 +28,18 @@ class Question(BaseModel):
 def health():
     """Check that the API is running."""
     return {"status": "ok"}
+
+@app.get("/metadata")
+def metadata():
+    """Describe what the answers are based on: index size, its date and the models."""
+    index_file = build_index.INDEX_DIR / "index.faiss"
+    built_on = datetime.fromtimestamp(index_file.stat().st_mtime).date().isoformat()
+    return {"chunks_indexed": engine.vectorstore.index.ntotal,
+            "index_built_on": built_on,                       # i.e. how fresh the events are
+            "city": fetch_data.CITY,
+            "embedding_model": build_index.EMBEDDING_MODEL,
+            "llm": engine.LLM_MODEL,
+            "events_per_answer": engine.TOP_K}
 
 @app.post("/ask")
 def ask_endpoint(body: Question):

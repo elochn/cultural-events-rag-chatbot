@@ -8,7 +8,7 @@ Retrieval-Augmented Generation (RAG) on OpenAgenda data.
 - **Search**: FAISS vector index, `intfloat/multilingual-e5-small` embeddings,
   filter on upcoming events only, one chunk per event, top 5.
 - **Generation**: Mistral 7B, run locally with Ollama.
-- **API**: FastAPI, with `/ask`, `/health` and a protected `/rebuild`.
+- **API**: FastAPI, with `/ask`, `/health`, `/metadata` and a protected `/rebuild`.
 
 ## Architecture
 
@@ -21,7 +21,7 @@ OpenAgenda API
 rag/engine.py   retrieve(): FAISS search + date filter + one chunk per event
                 ask():      prompt + Mistral (Ollama) -> answer + sources
    ▼
-api/main.py     POST /ask   GET /health   POST /rebuild (X-API-Key)
+api/main.py     POST /ask   GET /health   GET /metadata   POST /rebuild (X-API-Key)
 ```
 
 ## Project structure
@@ -68,6 +68,13 @@ Swagger documentation: http://127.0.0.1:8000/docs
 curl -X POST http://127.0.0.1:8000/ask \
      -H "Content-Type: application/json" \
      -d '{"question": "Quels concerts de jazz à Paris ce week-end ?"}'
+```
+
+`GET /metadata` describes the data behind the answers (number of chunks, date
+the index was built, city, models):
+
+```bash
+curl http://127.0.0.1:8000/metadata
 ```
 
 `POST /rebuild` downloads the data again and rebuilds the index. It needs the

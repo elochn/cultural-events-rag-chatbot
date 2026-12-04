@@ -194,6 +194,7 @@ Ces règles sont vérifiées par les tests unitaires de `tests/test_preprocess.p
 
 ### Embedding
 - **Modèle :** `intfloat/multilingual-e5-small`, en local, sans API payante.
+- **Pourquoi e5 et pas Mistral pour les vecteurs :** le projet utilise deux modèles, chacun pour un rôle. e5 transforme les textes en vecteurs (recherche) ; Mistral 7B rédige la réponse (génération). Mistral propose un modèle d'embedding (`mistral-embed`), mais il passe par l'API payante de Mistral : chaque texte serait envoyé à un service externe, avec une clé. e5 est gratuit, tourne en local, est entraîné sur le français et reste léger (384 dimensions), ce qui suffit pour 3 256 chunks.
 - **Dimension :** 384 (vérifié dans l'index FAISS).
 - **Préfixes e5 :** `passage: ` devant les textes indexés, `query: ` devant les questions, comme le recommande le modèle.
 - **Normalisation :** les vecteurs sont normalisés (`normalize_embeddings=True`), donc la distance L2 de FAISS classe les résultats comme la similarité cosinus.
@@ -291,6 +292,7 @@ Elles servent à trois choses :
 |---|---|
 | `POST /ask` | Reçoit une question et renvoie la réponse et les sources |
 | `GET /health` | Vérifie que l'API tourne |
+| `GET /metadata` | Décrit la base utilisée : nombre de chunks indexés, date de construction de l'index, ville, modèles. Permet au métier de savoir si les données sont à jour |
 | `POST /rebuild` | Reconstruit tout (collecte → nettoyage → index) puis recharge l'index en mémoire. Protégé par l'en-tête `X-API-Key` |
 
 ### Format requête / réponse
@@ -310,13 +312,16 @@ curl -X POST http://127.0.0.1:8000/ask \
 ```
 
 ### Tests effectués
-- **Tests unitaires** (`pytest`, 14 tests, tous OK) :
+- **Tests unitaires** (`pytest`, 21 tests, tous OK) :
+  - la récupération (`test_fetch_data.py`) : la pagination et les filtres (Paris, date) ; l'API OpenAgenda est remplacée par de fausses pages, pour tester sans internet ni clé ;
   - le nettoyage (texte en français, repli de langue, Markdown, âge) ;
   - les données (au moins un événement, pas de doublon, titre présent, à Paris, récents) ;
   - les chunks (en-tête et métadonnées) ;
-  - l'index (chaque chunk est indexé, la recherche renvoie des métadonnées).
-- **Test fonctionnel** (`api_test.py`, 7 vérifications sur l'API lancée) :
-  - 200 sur `/health` ;
+  - l'index (chaque chunk est indexé, la recherche renvoie des métadonnées) ;
+  - la recherche et la génération (`test_engine.py`) : 5 événements différents et pas encore terminés ; le prompt contient la question, la date et les événements ; la réponse revient avec ses sources. Mistral est remplacé par un faux LLM à réponse fixe : on teste notre code, la qualité des réponses est mesurée par l'évaluation (partie 7) ;
+  - l'évaluation (`test_evaluation.py`) : chaque question du jeu de test est annotée, chaque titre attendu existe dans les données, le recall@5 est bien calculé.
+- **Test fonctionnel** (`api_test.py`, 8 vérifications sur l'API lancée) :
+  - 200 sur `/health` et `/metadata` ;
   - 422 pour une question vide, faite d'espaces ou absente ;
   - 401 sur `/rebuild` sans clé ou avec une mauvaise clé ;
   - 200 avec une réponse et des sources pour une vraie question.
@@ -349,6 +354,7 @@ curl -X POST http://127.0.0.1:8000/ask \
   5. Rédiger la référence **uniquement à partir des données**.
 
   Chaque titre attendu est vérifié automatiquement : il doit exister dans les données.
+- **Revérification (contrôle qualité) :** 8 questions sur 13 ont été revérifiées après coup, en relisant tous les champs des candidats. Deux erreurs ont été trouvées, toutes les deux sur la question « enfant de 6 ans » (voir l'analyse qualitative). Les 5 questions qui ont le plus de réponses attendues (expositions gratuites, Mandapa, conférences, classique, photographie) n'ont pas été revérifiées : c'est une limite. En production, le jeu de test serait relu par une deuxième personne.
 - **Date figée au 28/11/2026 :** les événements changent chaque jour. On passe cette date au moteur (`today=EVAL_DATE`) pour que l'évaluation reste reproductible.
 
 ### Métriques
@@ -389,7 +395,7 @@ curl -X POST http://127.0.0.1:8000/ask \
 | thème | Photographie | 2/2 (100 %) | Correct |
 | détail précis | Heure des Moomins | 1/1 (100 %) | Correct : samedi 12 décembre, 15h |
 | plusieurs séances | Opéranimaux | 1/1 (100 %) | « Du 19 au 29 décembre » : imprécis (3 séances) |
-| événement passé | Romani Design | – | Correct : dit que l'exposition n'est pas dans la liste |
+| événement passé | Romani Design | – | Partiel : ne recommande rien de faux, mais répond « n'est pas parmi les événements ci-dessus » (l'utilisateur ne voit pas ces événements) sans dire que l'exposition est terminée ni où elle avait lieu, car le filtre de date l'a écartée avant le LLM |
 | hors périmètre | Football | – | Correct : pas de match |
 | hors sujet | « Bonjour » | – | Liste des événements au lieu de se présenter |
 
@@ -398,7 +404,11 @@ curl -X POST http://127.0.0.1:8000/ask \
 - **Bonne réponse : « À quelle heure est la séance Les Moomins attendent Noël ? »** Le chatbot répond « le samedi 12 décembre à 15h00 ». C'est exact et concis, et la source est en tête des résultats.
 - **Mauvaise réponse : « Quoi au Théâtre Mandapa ? »** Les 5 événements retrouvés sont bien au Mandapa, mais le LLM répond « il n'y a pas d'événement programmé le 28/11 ». **La recherche fonctionne ; c'est la génération qui échoue.**
 - **Mauvaise recherche : « Quelles conférences à l'Hôtel de la Marine ? »** Le lieu est bien compris, mais pas le type d'événement (des visites au lieu des conférences). La recherche sémantique privilégie le nom du lieu.
-- **Erreur d'annotation découverte grâce à l'évaluation :** l'événement « Spectacle tout petits : Opéranimaux » n'avait pas été repéré en annotant. Cela montre la limite d'une annotation manuelle par mots-clés.
+- **Erreurs d'annotation découvertes en revérifiant la question « enfant de 6 ans » :**
+  - « Spectacle tout petits : Opéranimaux » était cité dans la réponse de référence, mais absent des titres attendus : ajouté.
+  - « Les Chouchoutes » (exposition de bande dessinée) était dans les titres attendus parce que sa page mentionne « enfants à partir de 3 ans ». En lisant la page entière, cette mention concerne un autre événement de l'Institut finlandais (le film des Moomins) : retiré.
+
+  Cela montre la limite d'une annotation manuelle par mots-clés : il faut relire chaque page en entier.
 - **Fiabilité de Ragas :** un juge de 7B se trompe parfois. Il a mis 1,0 en `context_recall` sur les conférences, alors qu'aucune n'a été retrouvée, lors d'un premier run à 2 métriques. Le recall@5 et la lecture manuelle restent donc les mesures principales.
 
 ---
@@ -415,6 +425,7 @@ curl -X POST http://127.0.0.1:8000/ask \
 
 ### Limites du POC
 - **Volumétrie :** 1 717 événements, à Paris seulement. Une seule ville et un seul agenda.
+- **Pages « programme » :** certaines pages regroupent plusieurs activités aux publics différents. Par exemple, « Opération Vacances culturelles » (Hôtel de la Marine) contient un jeu d'enquête « à partir de 12 ans » et le spectacle Opéranimaux « à partir de 1 an ». À l'inverse, la page d'Opéranimaux elle-même n'indique aucun âge. Une même information est donc dispersée ou absente, ce qui gêne la recherche et le LLM, et même un humain.
 - **Performance :** 37 s par réponse en local, une requête à la fois.
 - **Qualité du LLM :** les dates sont mal comprises, et il oublie parfois des événements pertinents.
 - **Qualité des données source :** certains festivals sont saisis comme un seul événement avec seulement quelques séances. Par exemple, Jazzycolors 2026 n'a que 2 séances (3/11 et 11/12), alors que sa description annonce un festival du 3/11 au 11/12 ; les concerts réels sont publiés comme des événements séparés. Pour une question sur une date précise, l'événement « festival » est donc ambigu.
@@ -426,6 +437,8 @@ curl -X POST http://127.0.0.1:8000/ask \
 - **Ajout d'un reranker** (cross-encoder) ou d'un classifieur d'intention (date, public, prix) avant la recherche.
 - **Ajout de filtres structurés :** gratuité, âge, période. « Ce week-end » serait converti en dates par Python et écrit dans le prompt, au lieu de laisser le LLM le calculer (cause de l'hallucination observée).
 - **Amélioration du prompt** (« la date sert seulement à exclure le passé ») et de la récupération : 2 chunks au maximum par événement.
+- **Réponse sur les événements terminés :** aujourd'hui, le filtre de date les écarte avant le LLM, qui ne peut donc rien en dire. On pourrait, quand la question nomme un événement précis, chercher aussi parmi les événements passés et les transmettre marqués « TERMINÉ », pour répondre « cette exposition a eu lieu jusqu'au 27 novembre au Centre Tchèque ».
+- **Gestion des messages hors sujet** (« Bonjour, comment ça va ? ») : si le meilleur score de similarité FAISS est trop faible, ne pas appeler le LLM et renvoyer un message d'accueil. Le seuil serait choisi en comparant les scores des questions du jeu de test et de messages hors sujet.
 - **Amélioration du nettoyage :** garder les retours à la ligne, pour que les listes de séances restent lisibles.
 - **Passage à un LLM plus puissant :** l'API Mistral (Mistral Large), qui servirait aussi de juge Ragas plus fiable.
 - **Passage en production :**
@@ -443,7 +456,7 @@ curl -X POST http://127.0.0.1:8000/ask \
 ```
 puls-events-rag/
 ├── api/
-│   └── main.py              # API FastAPI : /ask, /health, /rebuild
+│   └── main.py              # API FastAPI : /ask, /health, /metadata, /rebuild
 ├── rag/
 │   └── engine.py            # moteur RAG : retrieve() + ask()
 ├── scripts/
@@ -451,8 +464,11 @@ puls-events-rag/
 │   ├── preprocess.py        # nettoyage + chunks -> data/processed/
 │   └── build_index.py       # embeddings + FAISS -> faiss_index/
 ├── tests/
+│   ├── test_fetch_data.py   # tests de la récupération (sans internet)
 │   ├── test_preprocess.py   # tests unitaires du nettoyage et des données
-│   └── test_index.py        # tests unitaires de l'index
+│   ├── test_index.py        # tests unitaires de l'index
+│   ├── test_engine.py       # tests de la recherche et de la génération (faux LLM)
+│   └── test_evaluation.py   # tests du jeu de test et du recall@5
 ├── evaluation/
 │   ├── test_set.json        # 13 questions annotées
 │   ├── evaluate_rag.py      # recall@5 + Ragas
